@@ -109,6 +109,30 @@ done
 
 ## ⚙️ Installation
 
+### One-Line Linux Install (`curl`) — Recommended
+
+Installs `pdf-validator` and `pdf-validator-tui` into an isolated virtual environment under `~/.local/share/pdf-validator` with symlinks in `~/.local/bin` (no `sudo` required):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/danindiana/pdf_validator/main/install.sh | bash
+```
+
+<details>
+<summary>Installer Options (Pin Release Tag, Custom Paths, Uninstall)</summary>
+
+```bash
+# Pin a specific release tag
+curl -fsSL https://raw.githubusercontent.com/danindiana/pdf_validator/main/install.sh | PDF_VALIDATOR_REF=v2.0.0 bash
+
+# Customize install & binary directories
+curl -fsSL https://raw.githubusercontent.com/danindiana/pdf_validator/main/install.sh | \
+  PDF_VALIDATOR_HOME="$HOME/.pdf-validator" PDF_VALIDATOR_BIN="$HOME/bin" bash
+
+# Uninstall cleanly
+curl -fsSL https://raw.githubusercontent.com/danindiana/pdf_validator/main/install.sh | bash -s -- --uninstall
+```
+</details>
+
 ### Prerequisites
 - **Python 3.10+** (Linux / POSIX recommended for full `curses` TUI and `/proc/meminfo` RAM monitoring)
 - **PyMuPDF** (`pip install PyMuPDF`) — required for `fast`, `standard`, and `thorough` validation (if absent, `pdf_validator.py` gracefully falls back to `basic` header mode)
@@ -116,7 +140,7 @@ done
   - `qpdf` — enables secondary `--qpdf-check` spec audits and Stage-2 structural repair
   - `gs` (Ghostscript) — enables opt-in Stage-3 repair via `--repair-tools pymupdf,qpdf,gs`
 
-### Quick Setup (Virtual Environment)
+### Manual Install (Git Clone + Virtual Environment)
 
 ```bash
 git clone https://github.com/danindiana/pdf_validator.git
