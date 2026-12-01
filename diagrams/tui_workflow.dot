@@ -1,0 +1,76 @@
+digraph TUIWorkflow {
+    graph [
+        label="Curses TUI Architecture — 4-Tab Interactive Workflow & Threading Model"
+        labelloc="t"
+        fontsize=17
+        fontname="DejaVu Sans Bold"
+        fontcolor="#f8fafc"
+        bgcolor="#0b1220"
+        pad="0.45"
+        nodesep="0.45"
+        ranksep="0.60"
+        splines=polyline
+    ];
+    node [
+        shape=box
+        style="rounded,filled"
+        fontname="DejaVu Sans"
+        fontsize=10.5
+        fontcolor="#e2e8f0"
+        fillcolor="#1e293b"
+        color="#38bdf8"
+        penwidth=1.4
+        margin="0.15,0.10"
+    ];
+    edge [
+        fontname="DejaVu Sans"
+        fontsize=9
+        fontcolor="#cbd5e1"
+        color="#64748b"
+        penwidth=1.3
+        arrowsize=0.8
+    ];
+
+    subgraph cluster_ui {
+        label="Main Thread — Curses Event & 10 Hz Render Loop (pdf_validator_tui.py)";
+        style="rounded,filled";
+        fillcolor="#111c33";
+        color="#22d3ee";
+        fontcolor="#67e8f9";
+        fontsize=12;
+
+        t1 [label="Tab 1: Configure\n• Target path + Dir Browser [b]\n• Mode, strict, repair, workers\n• Timeout, dedupe, dry-run, resume" fillcolor="#172554" color="#60a5fa"];
+        t2 [label="Tab 2: Live Scan & Results\n• Progress bar, pdf/s, ETA, RAM%\n• Filter [f], Search [/], Sort [o]\n• Mark [Space] & File Inspector\n• On-Demand Repair [r] / Cancel [c]" fillcolor="#164e63" color="#22d3ee"];
+        t3 [label="Tab 3: Duplicates\n• Global SHA-256 duplicate groups\n• On-Demand Scan [d]\n• Protected KEEPER vs DUPLICATE" fillcolor="#2e1065" color="#c084fc"];
+        t4 [label="Tab 4: Actions & Export\n• Quarantine / Typed DELETE modal\n• Backup-dir & Dry-Run safe preview\n• Export .txt/.jsonl & JSON reports\n• Clean leftover .tmp files" fillcolor="#064e3b" color="#34d399"];
+        modals [label="Modal Overlays\nHelp [?] • Dir Browser [b]\nText Input • Danger Confirm\nResize-Safe Boundary Clipping" fillcolor="#1e293b" color="#fbbf24"];
+    }
+
+    subgraph cluster_bg {
+        label="Background Daemon Thread — ScanController (Thread-Safe Lock)";
+        style="rounded,filled";
+        fillcolor="#0f172a";
+        color="#10b981";
+        fontcolor="#6ee7b7";
+        fontsize=12;
+
+        ctrl [label="ScanController\n• State snapshot + revision counter\n• Streaming JSONL manifest flush\n• Graceful cancel event" fillcolor="#065f46" color="#34d399"];
+        pool [label="ResilientWorkerPool\n(N Isolated `spawn` Workers)\nSegfault Respawn • Hard Timeout" fillcolor="#1e293b" color="#22d3ee"];
+        dedupe_bg [label="detect_exact_duplicates()\nNon-blocking background pass" fillcolor="#2e1065" color="#c084fc"];
+    }
+
+    t1 -> t2 [label="[S / F5] Start Scan" color="#22d3ee"];
+    t2 -> t3 [label="[Tab / 3]"];
+    t3 -> t4 [label="[Tab / 4]"];
+    t4 -> t1 [label="[Tab / 1]" style=dashed];
+
+    t1 -> modals [style=dotted];
+    t4 -> modals [style=dotted];
+
+    t2 -> ctrl [label="snapshot() / cancel()" dir=both color="#34d399"];
+    t3 -> ctrl [label="start_dedupe_only()" color="#c084fc"];
+    t4 -> ctrl [label="get_records_copy()" color="#34d399"];
+
+    ctrl -> pool [dir=both color="#22d3ee"];
+    ctrl -> dedupe_bg [dir=both color="#c084fc"];
+}

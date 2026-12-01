@@ -1,0 +1,121 @@
+digraph Architecture {
+    graph [
+        label="PDF Validator v2.0 — System Architecture & Crash-Resilient Execution Engine"
+        labelloc="t"
+        fontsize=18
+        fontname="DejaVu Sans Bold"
+        fontcolor="#f8fafc"
+        bgcolor="#0b1220"
+        pad="0.45"
+        nodesep="0.45"
+        ranksep="0.65"
+        splines=polyline
+    ];
+    node [
+        shape=box
+        style="rounded,filled"
+        fontname="DejaVu Sans"
+        fontsize=11
+        fontcolor="#e2e8f0"
+        fillcolor="#1e293b"
+        color="#38bdf8"
+        penwidth=1.4
+        margin="0.16,0.10"
+    ];
+    edge [
+        fontname="DejaVu Sans"
+        fontsize=9.5
+        fontcolor="#94a3b8"
+        color="#64748b"
+        penwidth=1.3
+        arrowsize=0.8
+    ];
+
+    subgraph cluster_entry {
+        label="User Interfaces & Entry Points";
+        style="rounded,filled";
+        fillcolor="#111c33";
+        color="#22d3ee";
+        fontcolor="#67e8f9";
+        fontsize=12;
+
+        cli [label="CLI Mode\n(argparse / --batch / CI exit codes)" fillcolor="#172554" color="#60a5fa"];
+        wiz [label="Interactive Wizard\n(safe N-default prompts)" fillcolor="#172554" color="#60a5fa"];
+        tui [label="Curses TUI (--tui)\n4-Tab Live Dashboard + Dir Browser" fillcolor="#164e63" color="#22d3ee"];
+    }
+
+    subgraph cluster_prep {
+        label="Discovery & Checkpointing";
+        style="rounded,filled";
+        fillcolor="#111c33";
+        color="#38bdf8";
+        fontcolor="#7dd3fc";
+        fontsize=12;
+
+        disc [label="discover_pdfs()\nos.walk • case-insensitive .pdf\nhidden & .tmp exclusion"];
+        resume [label="load_resume_manifest()\nSkip unchanged (size + mtime_ns)\nRetry transient failures"];
+        tmpclean [label="discover_tmp_files()\nOptional --cleanup-tmp"];
+    }
+
+    subgraph cluster_pool {
+        label="ResilientWorkerPool (Parent Coordinator)";
+        style="rounded,filled";
+        fillcolor="#0f172a";
+        color="#10b981";
+        fontcolor="#6ee7b7";
+        fontsize=12;
+
+        sched [label="Slot Scheduler & Pipe Poller\nmultiprocessing.connection.wait()\n2-Stage SIGINT Handler" fillcolor="#064e3b" color="#34d399"];
+        ram [label="Linux RAM Guard\n/proc/meminfo & psutil\nRecycle idle workers >= 90%" fillcolor="#1e293b" color="#fbbf24"];
+        watchdog [label="Hard Timeout & Crash Detector\nEOFError / exitcode -> SIGSEGV\nElapsed >= T -> SIGTERM -> SIGKILL" fillcolor="#450a0a" color="#f87171"];
+
+        subgraph cluster_workers {
+            label="Isolated `spawn` Child Workers (Dedicated Duplex Pipes)";
+            style="dashed,rounded,filled";
+            fillcolor="#131f35";
+            color="#475569";
+            fontcolor="#cbd5e1";
+            fontsize=10.5;
+
+            w1 [label="Worker Slot #1\nMuPDF stderr silenced\nRecycle every N tasks" fillcolor="#1e293b" color="#22d3ee"];
+            w2 [label="Worker Slot #2\n1 PDF per message\nIsolated C-heap" fillcolor="#1e293b" color="#22d3ee"];
+            wn [label="Worker Slot #N\nInstant slot respawn\non SIGSEGV / OOM" fillcolor="#1e293b" color="#22d3ee"];
+        }
+    }
+
+    subgraph cluster_post {
+        label="Streaming Outputs, Deduplication & Safe Post-Scan Actions";
+        style="rounded,filled";
+        fillcolor="#111c33";
+        color="#c084fc";
+        fontcolor="#e9d5ff";
+        fontsize=12;
+
+        manifest [label="Streaming JSONL Manifest\nLine-flushed per file\nCrash-safe checkpoint" fillcolor="#1e293b" color="#fbbf24"];
+        dedupe [label="Global Exact Deduplication\nSize -> 64KB SHA-256 -> Full SHA-256\nCanonical Keeper Protected" fillcolor="#2e1065" color="#c084fc"];
+        actions [label="Deferred Post-Scan Actions\n--quarantine / --delete + --backup-dir\nUnrecoverable ONLY by default\n--dry-run & --confirm-delete interlock" fillcolor="#3b0764" color="#f472b6"];
+        reports [label="Reports & Telemetry\nCategorized .txt • JSON / --json-summary\nConsole Summary + Exit 0/1/2/130" fillcolor="#064e3b" color="#34d399"];
+    }
+
+    cli -> disc;
+    wiz -> disc;
+    tui -> disc;
+    cli -> tmpclean [style=dashed];
+    disc -> resume;
+    resume -> sched;
+
+    sched -> w1 [dir=both color="#22d3ee"];
+    sched -> w2 [dir=both color="#22d3ee"];
+    sched -> wn [dir=both color="#22d3ee"];
+    ram -> sched [style=dashed color="#fbbf24"];
+    watchdog -> sched [label="respawn slot" color="#f87171"];
+    w1 -> watchdog [style=dotted color="#f87171"];
+    w2 -> watchdog [style=dotted color="#f87171"];
+    wn -> watchdog [style=dotted color="#f87171"];
+
+    sched -> manifest [label="per-record flush" color="#fbbf24"];
+    sched -> dedupe;
+    dedupe -> actions;
+    actions -> reports;
+    manifest -> reports [style=dashed];
+}

@@ -1,0 +1,89 @@
+digraph ValidationPipeline {
+    graph [
+        label="Per-File Validation Pipeline, Forensics & Non-Destructive Status Taxonomy"
+        labelloc="t"
+        fontsize=17
+        fontname="DejaVu Sans Bold"
+        fontcolor="#f8fafc"
+        bgcolor="#0b1220"
+        pad="0.45"
+        nodesep="0.40"
+        ranksep="0.55"
+        splines=polyline
+    ];
+    node [
+        shape=box
+        style="rounded,filled"
+        fontname="DejaVu Sans"
+        fontsize=10.5
+        fontcolor="#e2e8f0"
+        fillcolor="#1e293b"
+        color="#38bdf8"
+        penwidth=1.4
+        margin="0.14,0.09"
+    ];
+    edge [
+        fontname="DejaVu Sans"
+        fontsize=9
+        fontcolor="#cbd5e1"
+        color="#64748b"
+        penwidth=1.25
+        arrowsize=0.8
+    ];
+
+    start [label="Candidate File\n(Path from Worker Pipe)" shape=oval fillcolor="#164e63" color="#22d3ee"];
+    stat_chk [label="stat() & Optional\n--rename-messy\n(Collision-safe in-place)"];
+    size_chk [label="File Size Check\n0 bytes? Exceeds --max-size-mb?\nBelow --min-size-kb?" shape=diamond fillcolor="#172554" color="#60a5fa"];
+    forensics [label="Header Forensics (First 1024 B)\nISO 32000 %PDF- check\nDetect HTML / XML / JPEG / PNG\nGIF / WebP / ZIP / GZIP / HTTP err"];
+    mode_chk [label="Mode == basic\n(or PyMuPDF absent)?" shape=diamond fillcolor="#172554" color="#60a5fa"];
+    open_pdf [label="PyMuPDF Strict Open\nfitz.open(path, filetype='pdf')\nCapture MuPDF warnings"];
+    enc_chk [label="doc.needs_pass AND\nnot doc.authenticate('')?" shape=diamond fillcolor="#422006" color="#fbbf24"];
+    render_chk [label="Page & Render Smoke Test\npage_count > 0 • rect <= 50,000pt\nPixel-cap <= 512px render\n(fast / standard / thorough)"];
+    audit_chk [label="Optional Audits\n--qpdf-check (spec check)\n--strict (warnings / is_repaired)" shape=diamond fillcolor="#172554" color="#60a5fa"];
+    repair_chk [label="--repair enabled?" shape=diamond fillcolor="#064e3b" color="#34d399"];
+    repair_exec [label="Atomic Multi-Stage Repair\nPyMuPDF -> qpdf -> gs\nVerify re-render + os.replace" fillcolor="#065f46" color="#34d399"];
+
+    // Terminal Status Buckets
+    st_ok [label="STATUS: ok\n(Safe — Valid PDF)" shape=box style="rounded,filled,bold" fillcolor="#065f46" color="#34d399" fontcolor="#ecfdf5"];
+    st_enc [label="STATUS: encrypted\n(KEPT SAFE — Password-Locked)" shape=box style="rounded,filled,bold" fillcolor="#713f12" color="#fbbf24" fontcolor="#fef9c3"];
+    st_susp [label="STATUS: suspect\n(KEPT SAFE — Review Warnings/Spec)" shape=box style="rounded,filled,bold" fillcolor="#78350f" color="#f59e0b" fontcolor="#fef3c7"];
+    st_skip [label="STATUS: skipped\n(KEPT SAFE — Size Filter)" shape=box style="rounded,filled,bold" fillcolor="#334155" color="#94a3b8" fontcolor="#f1f5f9"];
+    st_bad [label="STATUS: unrecoverable\n(Eligible for Quarantine / Delete)" shape=box style="rounded,filled,bold" fillcolor="#7f1d1d" color="#f87171" fontcolor="#fef2f2"];
+    st_err [label="STATUS: error\n(KEPT SAFE — OS/Permission Error)" shape=box style="rounded,filled,bold" fillcolor="#7c2d12" color="#fb923c" fontcolor="#ffedd5"];
+    st_crash [label="STATUS: crashed / timeout\n(KEPT SAFE — Detected by Parent Pool)" shape=box style="rounded,filled,bold" fillcolor="#581c87" color="#c084fc" fontcolor="#faf5ff"];
+
+    start -> stat_chk;
+    stat_chk -> st_err [label="OSError" color="#fb923c"];
+    stat_chk -> size_chk [label="ok"];
+
+    size_chk -> st_bad [label="0 bytes\n(empty_file)" color="#f87171"];
+    size_chk -> st_skip [label="> max or < min" color="#94a3b8"];
+    size_chk -> forensics [label="in range"];
+
+    forensics -> st_bad [label="disguised_*\n(HTML/JPEG/PNG/ZIP...)" color="#f87171"];
+    forensics -> mode_chk [label="no disguised magic"];
+
+    mode_chk -> st_ok [label="basic + %PDF-" color="#34d399"];
+    mode_chk -> st_bad [label="basic + no %PDF-" color="#f87171"];
+    mode_chk -> open_pdf [label="fast/standard/thorough"];
+
+    open_pdf -> enc_chk [label="opened"];
+    open_pdf -> repair_chk [label="open failed" color="#f87171"];
+    open_pdf -> st_crash [label="SIGSEGV / Hang" style=dashed color="#c084fc"];
+
+    enc_chk -> st_enc [label="Yes\n(user password)" color="#fbbf24"];
+    enc_chk -> render_chk [label="No / empty user pw\n(owner-pw OK)" color="#34d399"];
+
+    render_chk -> audit_chk [label="render passed" color="#34d399"];
+    render_chk -> repair_chk [label="render failed" color="#f87171"];
+    render_chk -> st_crash [label="SIGSEGV / Hang" style=dashed color="#c084fc"];
+
+    audit_chk -> st_ok [label="clean" color="#34d399"];
+    audit_chk -> st_susp [label="qpdf/strict warning" color="#f59e0b"];
+
+    repair_chk -> st_bad [label="No" color="#f87171"];
+    repair_chk -> repair_exec [label="Yes" color="#34d399"];
+
+    repair_exec -> st_ok [label="verified & swapped\n(repaired=True)" color="#34d399"];
+    repair_exec -> st_bad [label="all tools failed" color="#f87171"];
+}

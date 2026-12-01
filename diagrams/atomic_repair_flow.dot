@@ -1,0 +1,80 @@
+digraph AtomicRepairFlow {
+    graph [
+        label="Multi-Stage Atomic Repair-First Pipeline (Verified Before Swap)"
+        labelloc="t"
+        fontsize=17
+        fontname="DejaVu Sans Bold"
+        fontcolor="#f8fafc"
+        bgcolor="#0b1220"
+        pad="0.45"
+        nodesep="0.45"
+        ranksep="0.55"
+        splines=polyline
+    ];
+    node [
+        shape=box
+        style="rounded,filled"
+        fontname="DejaVu Sans"
+        fontsize=10.5
+        fontcolor="#e2e8f0"
+        fillcolor="#1e293b"
+        color="#38bdf8"
+        penwidth=1.4
+        margin="0.15,0.10"
+    ];
+    edge [
+        fontname="DejaVu Sans"
+        fontsize=9
+        fontcolor="#cbd5e1"
+        color="#64748b"
+        penwidth=1.3
+        arrowsize=0.8
+    ];
+
+    fail [label="Failing PDF\n(Open or Render Smoke Test Failed)\nNot empty • Not disguised • Not encrypted" fillcolor="#450a0a" color="#f87171"];
+    dry [label="--dry-run active?" shape=diamond fillcolor="#172554" color="#60a5fa"];
+    dry_skip [label="Skip Disk Mutation\nMark unrecoverable\n(repair_skipped_dry_run)" fillcolor="#334155" color="#94a3b8"];
+
+    subgraph cluster_stages {
+        label="Configured Tool Pipeline (--repair-tools pymupdf,qpdf[,gs])";
+        style="rounded,filled";
+        fillcolor="#111c33";
+        color="#22d3ee";
+        fontcolor="#67e8f9";
+        fontsize=12;
+
+        s1 [label="Stage 1: PyMuPDF Clean Rewrite\ndoc.save(tmp, garbage=4,\ndeflate=True, clean=True)" fillcolor="#164e63" color="#22d3ee"];
+        s2 [label="Stage 2: QPDF Structural Rebuild\nqpdf --warning-exit-0 src tmp\n(Repairs broken xref/trailers)" fillcolor="#1e3a8a" color="#60a5fa"];
+        s3 [label="Stage 3: Ghostscript (Opt-In)\ngs -dSAFER -sDEVICE=pdfwrite\n-dPDFSETTINGS=/prepress" fillcolor="#3b0764" color="#c084fc"];
+    }
+
+    tmp_note [label="Hidden Same-Dir Scratch File\n.<stem>.repairing.<pid>.tmp\n(Never ends in .pdf!)" shape=note fillcolor="#1e293b" color="#fbbf24" fontcolor="#fef08a"];
+
+    verify [label="Strict Candidate Verification\n1. Non-empty tmp exists\n2. fitz.open(tmp, filetype='pdf')\n3. Full render smoke test passes" shape=diamond fillcolor="#064e3b" color="#34d399"];
+
+    swap [label="Atomic Swap on Same Filesystem\n1. Preserve original chmod bits\n2. os.replace(tmp, original_path)\n3. Update size & mtime_ns" fillcolor="#065f46" color="#34d399" fontcolor="#ecfdf5"];
+    done_ok [label="STATUS: ok\nrepaired=True • repair_method=<tool>" shape=box style="rounded,filled,bold" fillcolor="#065f46" color="#34d399" fontcolor="#ecfdf5"];
+
+    cleanup [label="Finally Cleanup\nUnlink .repairing.<pid>.tmp\nOriginal file untouched" fillcolor="#451a03" color="#fb923c"];
+    done_bad [label="STATUS: unrecoverable\nCombined failure + repair trace" shape=box style="rounded,filled,bold" fillcolor="#7f1d1d" color="#f87171" fontcolor="#fef2f2"];
+
+    fail -> dry;
+    dry -> dry_skip [label="Yes" color="#94a3b8"];
+    dry -> s1 [label="No"];
+
+    s1 -> verify [label="wrote tmp"];
+    s1 -> s2 [label="open/save failed" color="#fb923c"];
+    s2 -> verify [label="wrote tmp"];
+    s2 -> s3 [label="qpdf failed" color="#fb923c"];
+    s3 -> verify [label="wrote tmp"];
+    s3 -> cleanup [label="gs failed" color="#f87171"];
+
+    tmp_note -> s1 [style=dotted arrowhead=none color="#fbbf24"];
+    tmp_note -> s2 [style=dotted arrowhead=none color="#fbbf24"];
+    tmp_note -> s3 [style=dotted arrowhead=none color="#fbbf24"];
+
+    verify -> swap [label="PASS" color="#34d399"];
+    verify -> cleanup [label="FAIL (try next tool\nor abort)" color="#f87171"];
+    swap -> done_ok;
+    cleanup -> done_bad;
+}

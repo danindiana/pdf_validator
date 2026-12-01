@@ -1,0 +1,50 @@
+# Python bytecode & packaging
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+venv/
+venv.old/
+.venv/
+env/
+
+# Runtime outputs, logs, manifests & quarantine folders
+*.log
+*.jsonl
+pdf_reports/
+quarantined_pdfs/
+duplicate_pdfs/
+validated_files.txt
+validation_results.txt
+pdf_report.json
+*.repairing.*.tmp
+
+# Local workspace archives & separate sub-repositories
+legacy_py/
+pdf_validator_rs/
+workspace10/
+working_v9/
+new_workspace/
+confirm_valid/
+to_examine/
+FEATURE_PARITY_UPDATE.md
+FINAL_PARITY_ACHIEVEMENT.md
+PARITY_PROJECT_SUMMARY.md
+PERFORMANCE_COMPARISON.md
+VALIDATION_DISCREPANCY_ANALYSIS.md
+run_pdf_val.sh
+simple_run_val.sh
+test_parity.sh
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

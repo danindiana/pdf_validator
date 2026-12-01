@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pdf-validator"
+version = "2.0.0"
+description = "Crash-resilient, high-throughput PDF validation, disguised-file forensics, atomic repair, deduplication, and Curses TUI."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [
+    { name = "danindiana" }
+]
+keywords = ["pdf", "validator", "pymupdf", "qpdf", "repair", "deduplication", "tui", "curses", "forensics"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Environment :: Console :: Curses",
+    "Intended Audience :: Developers",
+    "Intended Audience :: System Administrators",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Utilities",
+]
+dependencies = [
+    "PyMuPDF>=1.24.0",
+]
+
+[project.optional-dependencies]
+ui = ["tqdm>=4.65.0"]
+monitoring = ["psutil>=5.9.0"]
+all = ["tqdm>=4.65.0", "psutil>=5.9.0"]
+
+[project.scripts]
+pdf-validator = "pdf_validator:main"
+pdf-validator-tui = "pdf_validator_tui:main"
+
+[project.urls]
+Homepage = "https://github.com/danindiana/pdf_validator"
+Repository = "https://github.com/danindiana/pdf_validator"
+Issues = "https://github.com/danindiana/pdf_validator/issues"
+Changelog = "https://github.com/danindiana/pdf_validator/blob/main/CHANGELOG.md"
+
+[tool.setuptools]
+py-modules = ["pdf_validator", "pdf_validator_tui"]

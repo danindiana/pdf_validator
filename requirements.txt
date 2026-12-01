@@ -1,0 +1,8 @@
+# Core PDF rendering & structural validation engine (falls back to basic header mode if omitted)
+PyMuPDF>=1.24.0
+
+# Optional enhanced CLI progress bar (built-in stdlib fallback included)
+tqdm>=4.65.0
+
+# Optional cross-platform memory monitoring (Linux /proc/meminfo fallback included)
+# psutil>=5.9.0
