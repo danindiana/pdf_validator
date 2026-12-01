@@ -70,6 +70,7 @@ def make_user_pass_pdf(path: Path) -> None:
 def _evil_worker_loop(conn, cfg):
     """Test worker that simulates a C-level SIGSEGV and a hung C loop."""
     signal.signal(signal.SIGINT, signal.SIG_IGN)
+    pv._disable_core_dumps()
     try:
         conn.send("READY")
     except (BrokenPipeError, OSError):
@@ -232,7 +233,7 @@ class TestPDFValidatorPipeline(unittest.TestCase):
                 pool = pv.ResilientWorkerPool(
                     num_workers=2,
                     worker_cfg=pv.WorkerConfig(mode=pv.MODE_STANDARD),
-                    timeout_seconds=1.5,
+                    timeout_seconds=2.0,
                 )
                 results = list(pool.run(files))
                 by_name = {Path(r.original_path).name: r for r in results}

@@ -1046,10 +1046,21 @@ def validate_single_file(file_path_str: str, cfg: WorkerConfig) -> ValidationRec
 # Crash-Resilient Persistent `spawn` Worker Pool
 # =============================================================================
 
+def _disable_core_dumps() -> None:
+    """Disable core dumps in isolated workers so C-level SIGSEGV exits immediately without writing huge dumps."""
+    try:
+        import resource
+
+        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    except Exception:
+        pass
+
+
 def _worker_loop(conn: multiprocessing.connection.Connection, cfg: WorkerConfig) -> None:
     """Long-lived isolated worker process. Runs one PDF at a time over a dedicated Pipe."""
     # Ignore SIGINT in workers so the parent owns graceful shutdown cleanly
     signal.signal(signal.SIGINT, signal.SIG_IGN)
+    _disable_core_dumps()
     _suppress_mupdf_noise()
 
     try:
