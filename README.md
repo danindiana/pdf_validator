@@ -10,7 +10,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-10b981?style=for-the-badge)](LICENSE)
 [![Engine: PyMuPDF](https://img.shields.io/badge/Engine-PyMuPDF%20%2B%20qpdf-f97316?style=for-the-badge)](https://pymupdf.readthedocs.io/)
 [![Interface: CLI + Curses TUI](https://img.shields.io/badge/UI-CLI%20%2B%20Curses%20TUI-6366f1?style=for-the-badge)](#curses-tui-guide)
-[![Tests](https://img.shields.io/badge/Tests-Unit%20%2B%20SIGSEGV%20%2B%20PTY%20TUI-22c55e?style=for-the-badge)](#testing)
+[![CI](https://img.shields.io/github/actions/workflow/status/danindiana/pdf_validator/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/danindiana/pdf_validator/actions/workflows/ci.yml)
 [![GitHub Stars](https://img.shields.io/github/stars/danindiana/pdf_validator?style=for-the-badge&color=fbbf24)](https://github.com/danindiana/pdf_validator/stargazers)
 [![GitHub Issues](https://img.shields.io/github/issues/danindiana/pdf_validator?style=for-the-badge&color=ef4444)](https://github.com/danindiana/pdf_validator/issues)
 
@@ -122,7 +122,7 @@ curl -fsSL https://raw.githubusercontent.com/danindiana/pdf_validator/main/insta
 
 ```bash
 # Pin a specific release tag
-curl -fsSL https://raw.githubusercontent.com/danindiana/pdf_validator/main/install.sh | PDF_VALIDATOR_REF=v2.0.0 bash
+curl -fsSL https://raw.githubusercontent.com/danindiana/pdf_validator/main/install.sh | PDF_VALIDATOR_REF=v2.0.1 bash
 
 # Customize install & binary directories
 curl -fsSL https://raw.githubusercontent.com/danindiana/pdf_validator/main/install.sh | \
@@ -309,7 +309,7 @@ Every scanned file is assigned exactly one status. By default, **only `unrecover
 | `--batch` | `False` | Strict non-interactive batch mode |
 | `-v, --verbose` | `0` | Increase log verbosity (`-v` INFO, `-vv` DEBUG) |
 | `-q, --quiet` | `False` | Suppress progress bar and summary output |
-| `--version` | — | Print version (`2.0.0`) and exit |
+| `--version` | — | Print version (`2.0.1`) and exit |
 </details>
 
 <details>

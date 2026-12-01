@@ -66,7 +66,7 @@ except ImportError:
     _psutil = None
 
 
-__version__ = "2.0.0"
+__version__ = "2.0.1"
 
 # Exit codes (CI-friendly)
 EXIT_OK = 0

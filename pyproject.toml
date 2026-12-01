@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pdf-validator"
-version = "2.0.0"
+version = "2.0.1"
 description = "Crash-resilient, high-throughput PDF validation, disguised-file forensics, atomic repair, deduplication, and Curses TUI."
 readme = "README.md"
 license = "MIT"

@@ -5,6 +5,18 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ---
 
+## [2.0.1] — 2026-11-30
+
+### Added
+- **One-Line Linux `curl` Installer (`install.sh`)**: Installs `pdf-validator` and `pdf-validator-tui` into an isolated virtualenv at `~/.local/share/pdf-validator` with symlinks in `~/.local/bin` (no `sudo` required), with release-tag pinning (`PDF_VALIDATOR_REF`), custom paths, and `--uninstall`.
+- **GitHub Actions CI (`.github/workflows/ci.yml`)**: Runs the full unit, `SIGSEGV`/timeout isolation, PTY Curses TUI, and installer smoke tests across Python 3.10–3.13 with `qpdf` and `ghostscript`.
+
+### Changed
+- Updated `pyproject.toml` to PEP 639 SPDX license format (`license = "MIT"` + `license-files = ["LICENSE"]`) for warning-free builds on `setuptools>=77`.
+- Updated `README.md` with the one-line Linux `curl` install instructions and live GitHub Actions CI badge.
+
+---
+
 ## [2.0.0] — 2026-11-30
 
 ### Added
