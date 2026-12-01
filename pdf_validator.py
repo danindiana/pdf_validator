@@ -1053,6 +1053,10 @@ def _worker_loop(conn: multiprocessing.connection.Connection, cfg: WorkerConfig)
     _suppress_mupdf_noise()
 
     try:
+        try:
+            conn.send("READY")
+        except (BrokenPipeError, OSError):
+            return
         while True:
             try:
                 file_path_str = conn.recv()
@@ -1133,6 +1137,18 @@ class ResilientWorkerPool:
         slot.current_path = None
         slot.started_at = 0.0
         slot.tasks_done = 0
+
+        # Wait for worker READY handshake so cold Python/PyMuPDF boot time never eats into per-file timeouts
+        deadline = time.monotonic() + 20.0
+        while not self._stop_requested and time.monotonic() < deadline:
+            if parent_conn.poll(0.05):
+                try:
+                    if parent_conn.recv() == "READY":
+                        break
+                except (EOFError, OSError):
+                    break
+            if not proc.is_alive():
+                break
 
     def _retire_slot_gracefully(self, slot: _WorkerSlot) -> None:
         if slot.conn is not None:

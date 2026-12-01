@@ -70,6 +70,10 @@ def make_user_pass_pdf(path: Path) -> None:
 def _evil_worker_loop(conn, cfg):
     """Test worker that simulates a C-level SIGSEGV and a hung C loop."""
     signal.signal(signal.SIGINT, signal.SIG_IGN)
+    try:
+        conn.send("READY")
+    except (BrokenPipeError, OSError):
+        return
     while True:
         try:
             path_str = conn.recv()
