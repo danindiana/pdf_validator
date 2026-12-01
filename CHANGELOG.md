@@ -5,6 +5,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ---
 
+## [Unreleased]
+
+### Fixed
+- **Instant `SIGSEGV` Detection (`RLIMIT_CORE=0`)**: Disabled core dumps inside isolated worker subprocesses so C-level crashes terminate immediately instead of stalling on kernel/systemd core-dump writes.
+- **Worker `READY` Handshake**: Parent pool now waits for a `READY` signal from newly spawned workers before starting per-file wall-clock timeout timers, preventing false timeouts during cold Python/PyMuPDF startup on slower CPUs.
+
+---
+
 ## [2.0.1] — 2026-11-30
 
 ### Added
